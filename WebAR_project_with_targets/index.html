@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+
+  <!-- A-Frame -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <!-- MindAR for A-Frame -->
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>body{margin:0;overflow:hidden;background:#000}</style>
+
+  <script>
+    // 簡易縮放/旋轉（雙指手勢）
+    AFRAME.registerComponent('manipulable', {
+      schema: { minScale:{default:0.2}, maxScale:{default:3} },
+      init: function(){
+        this.startDistance = null;
+        this.startRotation = null;
+        this.currentRotation = this.el.object3D.rotation.y;
+        this.startScale = this.el.object3D.scale.x;
+        const canvas = this.el.sceneEl.canvas;
+        canvas.addEventListener('touchstart', e => this._onTouch(e), {passive:false});
+        canvas.addEventListener('touchmove',  e => this._onTouch(e), {passive:false});
+        canvas.addEventListener('touchend',   e => this._onTouch(e), {passive:false});
+      },
+      _onTouch: function(e){
+        const touches = e.touches;
+        if (touches.length === 2) {
+          const dx = touches[0].clientX - touches[1].clientX;
+          const dy = touches[0].clientY - touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const angle = Math.atan2(dy, dx);
+          if (this.startDistance === null) {
+            this.startDistance = dist;
+            this.startRotation = angle;
+            this.baseRotation = this.el.object3D.rotation.y;
+            this.baseScale = this.el.object3D.scale.x;
+            return;
+          }
+          // scale
+          let scale = this.baseScale * (dist / this.startDistance);
+          scale = Math.min(this.data.maxScale, Math.max(this.data.minScale, scale));
+          this.el.object3D.scale.set(scale, scale, scale);
+          // rotate
+          const delta = angle - this.startRotation;
+          this.el.object3D.rotation.y = this.baseRotation + delta;
+        } else {
+          this.startDistance = null;
+          this.startRotation = null;
+        }
+      }
+    });
+
+    // 點擊切換（可擴充成更多圖片）
+    AFRAME.registerComponent('image-swapper', {
+      init: function(){
+        this.index = 0;
+        this.images = ['#img1'];
+        this.el.addEventListener('click', () => {
+          this.index = (this.index + 1) % this.images.length;
+          this.el.setAttribute('material', 'src', this.images[this.index]);
+        });
+      }
+    });
+  </script>
+</head>
+<body>
+  <!-- 重要：請把 ./assets/targets.mind 換成你用 Compiler 產生的檔案 -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./assets/targets.mind; filterMinCF:0.0001; filterBeta:0.001"
+    vr-mode-ui="enabled:false"
+    device-orientation-permission-ui="enabled:false"
+    renderer="colorManagement:true, physicallyCorrectLights:true, precision:mediump"
+    embedded
+  >
+    <a-camera position="0 0 0" look-controls="enabled:false"></a-camera>
+
+    <a-assets>
+      <img id="img1" src="./assets/overlay.png">
+    </a-assets>
+
+    <a-entity mindar-image-target="targetIndex: 0">
+      <!-- 平面疊圖：可點擊（預留擴充）、可雙指縮放/旋轉 -->
+      <a-plane id="overlayPlane"
+        position="0 0 0"
+        rotation="0 0 0"
+        width="1" height="1"
+        material="src:#img1; transparent:true"
+        image-swapper
+        manipulable
+      ></a-plane>
+
+      <!-- 如要改成 3D 模型，改用這段（並放 models/model.glb）
+      <a-gltf-model
+        src="./models/model.glb"
+        position="0 0 0"
+        rotation="-90 0 0"
+        scale="0.5 0.5 0.5"
+        manipulable
+      ></a-gltf-model>
+      -->
+
+      <a-entity light="type: ambient; intensity: 0.8"></a-entity>
+      <a-entity light="type: directional; intensity: 0.8" position="0.5 1 0.5"></a-entity>
+    </a-entity>
+  </a-scene>
+</body>
+</html>

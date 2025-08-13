@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ar.js@3.4.5/aframe/build/aframe-ar.js"></script>
+
+  <style>body{margin:0;overflow:hidden;background:#000}</style>
+</head>
+<body>
+  <a-scene
+    embedded
+    vr-mode-ui="enabled:false"
+    renderer="colorManagement:true, physicallyCorrectLights:true"
+    arjs="trackingMethod: best; sourceType: webcam; debugUIEnabled: false;"
+  >
+    <a-assets>
+      <img id="img" src="./assets/pic1.png">
+    </a-assets>
+
+    <a-marker preset="hiro">
+      <a-plane src="#img" width="1" height="1" rotation="-90 0 0"></a-plane>
+      <a-entity light="type: ambient; intensity: 0.8"></a-entity>
+      <a-entity light="type: directional; intensity: 0.8" position="0.5 1 0.5"></a-entity>
+    </a-marker>
+
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <div style="position:fixed;left:12px;bottom:12px;color:#fff;font:14px/1.4 sans-serif;background:rgba(0,0,0,.45);padding:8px 10px;border-radius:8px;">
+    使用說明：打開此頁並允許相機，對準 HIRO 標記（README.txt 內有連結）。
+  </div>
+</body>
+</html>
